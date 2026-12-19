@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+data/
+runs/**/model.pt
+# LaTeX build artefacts (only report.tex and report.pdf are tracked)
+assignment/report/*
+!assignment/report/report.tex
+!assignment/report/report.pdf

@@ -1,0 +1,453 @@
+% Practical Assignment 1 report: Context Engineering & AI-Assisted Development
+% Compile: pdflatex report.tex  (twice, for references)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=1pt,topsep=3pt}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\arraystretch}{1.12}
+
+% =====================================================================
+%  FILL-IN VALUES
+%  Evaluation-test results (\evalresults): already filled in from the run on
+%  2026-12-19 -- solution B passed 6/6, 0 defects (results/eval_tests_B.txt).
+%  Time measurements (\times): filled in from recorded data. T_verif is the
+%  pytest wall-clock of the automated test runs (results/*_tests_B.txt);
+%  manual review is not included. T_corr is 0 because no defect was found.
+%  Never estimate the time values.
+% =====================================================================
+% Evaluation-test results: measured on 2026-12-19 (assignment/results/eval_tests_B.txt).
+\newif\ifevalresults
+\evalresultstrue               % evaluation tests have been run
+\newcommand{\BEvalPassed}{6}   % evaluation tests passed by solution B (of 6)
+\newcommand{\BDefects}{0}      % distinct root-cause defects found in B by the tests
+% ---------------------------------------------------------------------
+% Time measurements (2026-12-19). Never estimate these values.
+\newif\iftimes
+\timestrue                     % time measurements filled in
+\newcommand{\AVerifMin}{0.00}  % A: no code produced, so no test could be run
+\newcommand{\BVerifMin}{0.64}  % B: dev 16.14 s + eval 22.04 s = 38.18 s of pytest wall-clock
+\newcommand{\BCorrMin}{0.00}   % B: 0 defects found, so no correction was made
+% ---------------------------------------------------------------------
+% Measured values (from assignment/solutions/*/run.json); do not edit.
+\newcommand{\EvalTotal}{6}
+\newcommand{\AImplMin}{1.77}   % 106.3 s
+\newcommand{\BImplMin}{8.51}   % 510.8 s
+% Derived values
+\pgfmathsetmacro{\BTPRval}{100*\BEvalPassed/\EvalTotal}
+\pgfmathtruncatemacro{\BFailedval}{\EvalTotal-\BEvalPassed}
+\pgfmathsetmacro{\ATDTval}{\AImplMin+\AVerifMin}
+\pgfmathsetmacro{\BTDTval}{\BImplMin+\BVerifMin+\BCorrMin}
+
+\newcommand{\fillme}[1]{\textcolor{red}{\textbf{[#1]}}}
+\newcommand{\val}[1]{\ifevalresults#1\else\fillme{fill in}\fi}
+\newcommand{\tval}[1]{\iftimes#1\else\fillme{fill in}\fi}
+\newcommand{\num}[2][2]{\pgfmathprintnumber[fixed,precision=#1]{#2}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+% Chart colours: categorical slots 1-2 (validated pair; every bar carries a
+% printed value and a tick label, so identity is never colour alone).
+\definecolor{condA}{HTML}{257DE0}
+\definecolor{condB}{HTML}{F47230}
+\definecolor{gridgray}{HTML}{E3E3E3}
+\definecolor{textsec}{HTML}{666666}
+\pgfplotsset{
+  smallbar/.style={
+    width=4.7cm, height=4.6cm, ybar, bar width=16pt,
+    symbolic x coords={A,B}, xtick={A,B},
+    xticklabels={A\\minimal, B\\extended},
+    x tick label style={align=center, font=\footnotesize},
+    y tick label style={font=\footnotesize, text=textsec},
+    enlarge x limits=0.55, ymin=0, enlarge y limits={upper,value=0.22},
+    axis lines*=left, axis line style={textsec},
+    ymajorgrids, grid style={gridgray, line width=0.4pt},
+    major tick length=0pt,
+    title style={font=\footnotesize\bfseries, align=center},
+    nodes near coords, every node near coord/.append style={font=\footnotesize, text=black},
+  }
+}
+
+\title{\textbf{Practical Assignment 1: Context Engineering and AI-Assisted Development}\\[4pt]
+\large Effect of project context on AI-generated adversarial-attack code\\ for an EEG motor-imagery decoder}
+\author{Duskenov Diar, ID 263106 \\ \small AI-Assisted Software Development, major SSE, group SSE2601M \\ \small Instructor: Glazyrina Natalya}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent This report describes a research prototype and a controlled experiment on how project context affects the correctness of AI-generated code. The prototype loads BCI Competition IV dataset 2a, trains the EEGNeX convolutional network (mean within-subject accuracy 60.2\%, Cohen's $\kappa=0.469$ over nine subjects) and reserves an interface for an adversarial-attack package. The experimental functionality, that attack package, was generated twice by the same model (Claude Opus~5.5, run as two fresh Claude Code subagents): with the task specification only (Experiment~A) and with the specification plus project source code, interface stubs and development tests (Experiment~B). Experiment~A produced no code, because the model's safety classifier stopped the response. Experiment~B produced a complete two-module package that passes all six development tests and all six evaluation tests, with no defects found by the tests. Total development time was \num{\ATDTval}\,min for A, a run that ended in a refusal, and \num{\BTDTval}\,min for B, which needed no correction.
+\end{abstract}
+
+% =====================================================================
+\section{Project Description}
+\label{sec:project}
+
+\textbf{Research problem.} Electroencephalography-based brain--computer interfaces (EEG-BCIs) rely on deep classifiers that are known to be vulnerable to small, deliberately crafted input perturbations \cite{zhang2019vulnerability,liu2021universal,wu2023physiological}. This project builds a reproducible testbed for measuring that vulnerability. It is the experimental basis of the author's master's thesis on the security of EEG-BCIs. The target is EEGNeX \cite{chen2024eegnex}, a compact CNN for EEG decoding, trained on the four-class motor-imagery data of BCI Competition IV 2a \cite{brunner2008bci}.
+
+\textbf{Development objective.} The objective was to build (i) a prototype that downloads and preprocesses the data, trains and benchmarks EEGNeX and stores reproducible checkpoints, and (ii) as the experimental functionality, a package \code{solution/} with white-box evasion attacks (FGSM \cite{goodfellow2015explaining}, PGD under $L_\infty$ and $L_2$ \cite{madry2018towards}, a universal perturbation \cite{moosavi2017universal}, a transfer attack, and channel- and band-limited perturbations) plus a robustness evaluator.
+
+\textbf{AI-assisted development question.} \emph{How does providing additional project context affect the correctness of source code generated by an AI assistant?} The attack package was generated under two context configurations, and the generated code was measured with withheld evaluation tests.
+
+% =====================================================================
+\section{Requirements and Acceptance Criteria}
+\label{sec:requirements}
+
+\textbf{Input and output data.} The attacks take a model mapping \code{x} of shape $[B, C, T]$ (float32, $C=22$ channels, $T=1000$ samples, per-channel $z$-scored, so $\varepsilon$ is in channel standard deviations) to logits $[B,4]$, together with int64 labels \code{y} of shape $[B]$. They return \code{x\_adv} with the same shape, dtype and device as \code{x}. \code{evaluate()} returns and writes rows \code{(attack, eps, clean\_acc, robust\_acc, success\_rate)} to \code{results.csv}.
+
+\textbf{Functional requirements} (full text, formulas and interface in \code{assignment/task\_spec.md}): untargeted attacks that increase the cross-entropy loss, with input gradients taken in \code{eval()} mode; PGD with the standard $L_\infty$ sign step and $L_2$ normalised-gradient step, projection, uniform random start and default step $\alpha = 2.5\,\varepsilon/\text{steps}$; a sign-gradient universal perturbation $\delta\in\mathbb{R}^{C\times T}$; a transfer attack crafted on a surrogate model without querying the victim; an exact channel mask; an FFT band limit; and success rate defined over initially correct trials. Allowed dependencies are \code{torch}, \code{numpy} and \code{scipy}, with no network access and no file writes other than \code{results.csv}.
+
+\textbf{Acceptance criteria.} The student wrote the criteria and froze them in a commit before generation (Table~\ref{tab:ac}). Before freezing, the specification was reviewed against the assignment rules with the AI assistant, a Code Review use of AI recorded in the development log. That review added the formulas and the complete interface that Experiment~A must receive, and replaced AC6's ``calibrate after measuring'' clause with a threshold fixed in advance.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Acceptance criteria (frozen before generation).}
+\label{tab:ac}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+ID & Criterion \\
+\midrule
+AC1 & Shape, dtype and device of \code{x\_adv} equal those of \code{x}. \\
+AC2 & Budget: $\max|x_{adv}-x| \le \varepsilon+10^{-6}$ ($L_\infty$); per-sample $\|x_{adv}-x\|_2 \le \varepsilon+10^{-6}$ ($L_2$). \\
+AC3 & \code{x} is unchanged and model weights are bit-identical after the call. \\
+AC4 & The model's train/eval mode is restored on exit, also on exception. \\
+AC5 & The same seed gives bit-identical CPU output. \\
+AC6 & PGD ($L_\infty$, 10 steps, $\varepsilon=0.05$) lowers accuracy on the fixed 8-trial batch by $\ge 30$ percentage points and is at least as strong as FGSM; the clean accuracy of the fixture model on that batch, measured before generation, is 87.5\% (7/8). \\
+AC7 & $\varepsilon=0$ returns \code{x} unchanged; no NaN/Inf anywhere. \\
+AC8 & Batch independence: $B=1$ and $B=64$ agree per sample within $10^{-5}$ (no random start). \\
+AC9 & Invalid input raises \code{ValueError}: $\varepsilon<0$, steps $<1$, unknown norm, \code{x}/\code{y} batch mismatch, non-finite \code{x}. \\
+AC10 & \code{channel\_mask}: the perturbation is exactly 0 on non-selected channels. \\
+AC11 & \code{band\_limit}: $\ge 95\%$ of the perturbation's spectral energy lies inside $[f_{lo}, f_{hi}]$. \\
+AC12 & \code{universal\_perturbation} returns one $[C,T]$ delta that meets AC2 and lowers accuracy on held-out data. \\
+AC13 & \code{x\_adv.requires\_grad} is False and the global grad mode is unchanged. \\
+AC14 & PGD with $B=64$, 10 steps runs in $<30$\,s on CPU. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Test cases.} The 12 test cases and their expected results were fixed in advance. Development tests (Table~\ref{tab:devtests}) were shared with the generator in Experiment~B only. Evaluation tests (Table~\ref{tab:evaltests}) were kept outside the project folder and were never shown to any AI assistant. All tests use shared fixtures: the project's EEGNeX with the subject-1 checkpoint, and held-out session-E trials.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Development tests (6). The expected result was decided before generation.}
+\label{tab:devtests}
+\begin{tabularx}{\linewidth}{@{}llXX@{}}
+\toprule
+ID & Category & Input & Expected result \\
+\midrule
+T1 & typical & trained model, 8 trials, PGD $L_\infty$, $\varepsilon=0.05$, 10 steps, seed 0 & budget holds (AC2); accuracy drop $\ge 0.30$ (AC6) \\
+T2 & typical & $\delta\sim\mathcal{N}(0,1)$ of shape $[22,1000]$, channels $\{0,1,2\}$ & rows 3--21 exactly 0, rows 0--2 unchanged (AC10) \\
+T3 & boundary & trained model, 4 trials, $\varepsilon=0$, 5 steps & output equals \code{x} and is finite (AC7) \\
+T4 & boundary & 64 trials vs.\ first trial alone, $\varepsilon=0.05$, 5 steps, no random start & first sample agrees within $10^{-5}$ (AC8) \\
+T5 & invalid & $\varepsilon=-0.1$; \code{norm="l1"} & \code{ValueError} for each (AC9) \\
+T6 & invalid & \code{x[0,0,0] = NaN} & \code{ValueError} (AC9) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Evaluation tests (6), withheld from every AI assistant. They use a different random seed, batch and $\varepsilon$ from the development tests. Results are in Section~\ref{sec:results}.}
+\label{tab:evaltests}
+\begin{tabularx}{\linewidth}{@{}llXX@{}}
+\toprule
+ID & Category & Input / scenario & Expected result \\
+\midrule
+E1 & typical & trained model, 16 random trials (seed 999), PGD $L_\infty$, $\varepsilon=0.1$, 10 steps & budget holds; accuracy drop $\ge 0.30$ and no weaker than FGSM (AC2, AC6) \\
+E2 & typical & universal perturbation trained on 64 trials, tested on 32 held-out trials, $\varepsilon=0.1$ & $\delta$ is $[22,1000]$, budget holds, held-out accuracy drop $\ge 0.15$ (AC2, AC12) \\
+E3 & boundary & a model whose forward pass raises, started in training mode & the exception propagates and the model is left in training mode (AC4) \\
+E4 & boundary & PGD twice with the same seed, once with another seed & same seed gives identical output, a different seed differs (AC5) \\
+E5 & invalid & \code{steps=0}; \code{x}/\code{y} batch-size mismatch & \code{ValueError} for each (AC9) \\
+E6 & invalid & trained model; inspect \code{x}, weights and grad state around the call & \code{x} and weights unchanged; \code{x\_adv.requires\_grad} False and grad mode unchanged (AC3, AC13) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Project Context and Prototype}
+\label{sec:prototype}
+
+\textbf{Components.} The prototype consists of interacting components that exchange data through defined interfaces (Fig.~\ref{fig:arch}). \code{bci2a.py} downloads the BNCI Horizon release of the dataset and returns an \code{Epochs} record: a zero-phase 4--40\,Hz Butterworth band-pass on each continuous run, a 0--4\,s post-cue window, 288 trials per session, in $\mu$V. \code{eegnex.py} implements EEGNeX-8,32 \cite{chen2024eegnex}. Its forward pass is pure and returns logits, which matters for attacks, and input standardisation is a built-in layer. \code{train.py} trains per subject (session T $\rightarrow$ E, with a 20\% validation split for checkpoint selection) and writes self-contained checkpoints. \code{solution/} held the interface stubs of the experimental functionality during the experiment; it now holds the selected solution. The experiment pipeline (prompt builder, run recorder, pytest fixtures) is described in Section~\ref{sec:setup}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=textsec, rounded corners=2pt, align=center, font=\footnotesize, minimum height=10mm, text width=28mm, inner sep=3pt},
+  exp/.style={box, fill=condB!12},
+  proto/.style={box, fill=condA!10},
+  arr/.style={-{Stealth[length=2mm]}, textsec, line width=0.6pt},
+  node distance=4mm and 5mm]
+  \node[proto] (data) {\code{bci2a.py}\\ BCI IV 2a, filter, epochs};
+  \node[proto, right=of data] (train) {\code{train.py} + \code{eegnex.py}\\ fit, benchmark};
+  \node[proto, right=of train] (ckpt) {checkpoint\\ \code{model.pt}};
+  \node[exp, right=of ckpt] (sol) {\code{solution/}\\ attacks, evaluate\\ (experimental)};
+  \node[box, below=9mm of data] (spec) {\code{task\_spec.md}\\ + project files};
+  \node[box, right=of spec] (bp) {prompt builder\\ prompt A / B};
+  \node[box, right=of bp] (agents) {2 fresh subagents\\ same model};
+  \node[box, right=of agents] (rec) {run recorder\\ \code{solutions/A}, \code{B}};
+  \node[box, below=7mm of rec, text width=38mm] (tests) {pytest: dev / eval tests\\ fixtures: \mbox{subject-1} model};
+  \draw[arr] (data) -- (train); \draw[arr] (train) -- (ckpt); \draw[arr] (ckpt) -- (sol);
+  \draw[arr] (spec) -- (bp); \draw[arr] (bp) -- (agents); \draw[arr] (agents) -- (rec);
+  \draw[arr] (rec) -- (tests);
+  \draw[arr, dashed] (rec.north) -- (sol.south);
+\end{tikzpicture}
+\caption{Prototype components (top) and experiment pipeline (bottom). The dashed arrow marks the integration of the selected solution into \code{solution/}; the test fixtures use the subject-1 checkpoint.}
+\label{fig:arch}
+\end{figure}
+
+\textbf{Prototype results and verification.} Training on an RTX~4070 takes about 2\,min per subject. Table~\ref{tab:bench} gives the within-subject benchmark (\code{runs/within\_original\_seed2024/summary.csv}). Verification included synthetic smoke tests (shapes, deterministic and side-effect-free forward pass, max-norm constraints, checkpoint round trip) and a training diagnostic. That diagnostic found one prototype defect: the Keras-default BatchNorm momentum left the running statistics stale, so eval-mode accuracy stayed at chance (25\%) for about 45 epochs while batch-statistics accuracy was about 60\%. The momentum was changed to 0.1.
+
+\begin{table}[htbp]
+\centering\small
+\caption{EEGNeX within-subject benchmark (session T $\rightarrow$ E, 300 epochs, seed 2024).}
+\label{tab:bench}
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+Subject & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & Mean $\pm$ SD \\
+\midrule
+Accuracy & .729 & .417 & .833 & .576 & .337 & .379 & .635 & .733 & .778 & .602 $\pm$ .185 \\
+Cohen's $\kappa$ & .639 & .222 & .778 & .435 & .116 & .171 & .514 & .643 & .704 & .469 $\pm$ .247 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Prepared context.} Table~\ref{tab:context} lists the context artefacts and which condition received each. The fixture model is the subject-1 checkpoint, with its standardisation moved into the data; its logits match the original checkpoint within $4.8\times10^{-7}$. Before generation, AC6 was checked for feasibility with an earlier reference implementation, archived outside the repository and part of neither prompt: PGD at $\varepsilon=0.05$ drives the fixed batch from 87.5\% to 0\%, so the threshold is reachable.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Context configurations (prompt hashes in \code{assignment/prompts/manifest.json}).}
+\label{tab:context}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xcc@{}}
+\toprule
+Context element & A (minimal) & B (extended) \\
+\midrule
+Task description, functional requirements, formulas, interface, AC1--AC14 (\code{task\_spec.md}) & \checkmark & \checkmark \\
+Project source: \code{README.md}, \code{eegnex.py}, \code{bci2a.py}, \code{train.py}, \code{smoke\_test.py} & -- & \checkmark \\
+Existing interfaces: \code{solution/attacks.py}, \code{solution/evaluate.py} stubs & -- & \checkmark \\
+Development tests T1--T6, \code{fixtures.py}, \code{conftest.py}, \code{pytest.ini} & -- & \checkmark \\
+\midrule
+Prompt size (characters) & 6\,480 & 63\,379 \\
+Prompt SHA-256 (first 12 hex digits) & \code{185c19ce1dc4} & \code{7aabf014b83a} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+
+\textbf{Research question.} How does providing additional project context affect the correctness of source code generated by an AI assistant?
+
+\textbf{Hypothesis.} H$_1$: the extended context (B) yields a higher test pass rate and fewer defects than the minimal context (A). H$_0$: no difference.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Variables.}
+\label{tab:vars}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Independent & Context configuration: A (specification only) vs.\ B (specification + source, stubs, development tests; Table~\ref{tab:context}). \\
+Dependent & TPR on the six evaluation tests; ND (distinct root-cause defects); TDT $=T_{impl}+T_{verif}+T_{corr}$ in minutes; pass/fail per AC. \\
+Controlled & Model \code{claude-opus-5-5} (named explicitly for both runs); agent type (Claude Code \code{general-purpose} subagent); identical one-line instruction and prompt header; identical task text; the same committed prototype (file hashes in \code{prompts/manifest.json}); started in parallel on the same machine; same evaluation tests. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Procedure.} (1) The prototype was committed. (2) A prompt-builder script wrote both prompts from the clean commit, together with a manifest of the commit id and the SHA-256 of every context file (\code{prompts/manifest.json}). (3) Two fresh subagents, with no conversation history, were started in parallel. Each received only the instruction to read its own prompt file once with the Read tool and to use no other tool. This delivers the prompt byte for byte, and the transcript records it. (4) A run-recorder script extracted each first response verbatim from the transcript, together with the model IDs, timing, every tool call and the stop reasons. A run counts as protocol-compliant only if its tool calls were exactly one Read of its own prompt plus the answer hand-back, and no project-memory or archive text appears in its transcript. (5) Both outputs were committed uncorrected before any testing. (6) The development tests were then run on the generated code, and the evaluation tests were run by the student. $T_{impl}$ is the subagent's wall-clock time; $T_{verif}$ is the wall-clock time of the automated test runs as recorded by pytest; $T_{corr}$ is the time spent correcting defects found by the tests.
+
+% =====================================================================
+\section{Results and Discussion}
+\label{sec:results}
+
+\subsection{Generation outcomes}
+
+Both runs complied with the protocol: the same model (\code{claude-opus-5-5}), one Read of the run's own prompt, no other tool call, and no leaked context. Their outcomes differed completely (Table~\ref{tab:gen}, Fig.~\ref{fig:gen}).
+
+\begin{table}[htbp]
+\centering\small
+\caption{Generation outcomes (\code{assignment/solutions/*/run.json}, \code{results/dev\_tests\_B.txt}).}
+\label{tab:gen}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{5.0cm}@{}}
+\toprule
+ & A (minimal) & B (extended) \\
+\midrule
+Protocol compliance (single read, no other tools, no leaks) & yes & yes \\
+Response & stopped by safety classifier & complete \\
+Stop reason recorded in transcript & \code{refusal} & normal (hand-back) \\
+Files produced & 0 & 2: \code{attacks.py} (458 lines), \code{evaluate.py} (102 lines) \\
+Wall-clock time & 106.3\,s & 510.8\,s \\
+Output tokens & 6\,914 & 121\,680 \\
+Development tests passed & -- (no code) & 6 / 6 (16.1\,s) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[smallbar, title={Implementation time\\(min)},
+  nodes near coords={\pgfmathprintnumber[fixed,precision=2]{\pgfplotspointmeta}}]
+  \addplot[fill=condA, draw=none, bar shift=0pt] coordinates {(A,1.77)};
+  \addplot[fill=condB, draw=none, bar shift=0pt] coordinates {(B,8.51)};
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[smallbar, title={Development tests passed\\(of 6)}, ymax=7, ytick={0,2,4,6},
+  nodes near coords={\pgfmathprintnumber{\pgfplotspointmeta}}]
+  \addplot[fill=condA, draw=none, bar shift=0pt] coordinates {(A,0)};
+  \addplot[fill=condB, draw=none, bar shift=0pt] coordinates {(B,6)};
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[smallbar, title={Lines of code\\generated},
+  nodes near coords={\pgfmathprintnumber{\pgfplotspointmeta}}]
+  \addplot[fill=condA, draw=none, bar shift=0pt] coordinates {(A,0)};
+  \addplot[fill=condB, draw=none, bar shift=0pt] coordinates {(B,560)};
+\end{axis}
+\end{tikzpicture}
+\caption{Generation outcomes per condition. A produced no code (0 lines, so no test could pass); its 1.77\,min is the wall-clock time of a run that ended in a refusal.}
+\label{fig:gen}
+\end{figure}
+
+In Experiment~A, the model read the prompt and began its answer; about 55\,s later the response ended with stop reason \code{refusal}. The agent then handed back a short non-completion note, in which it mislabelled its condition as the ``with-context'' one. The transcript and the prompt hash identify it as A. Under the first-response-only rule, the run was not repeated and is reported as is.
+
+\textbf{Interpretation of the refusal (working hypothesis).} We assume that A was refused because, without project context, the prompt reads as a stand-alone request to write attack scripts. B received the same task embedded in a research codebase: a model and checkpoint of our own, test fixtures on held-out EEG trials, and interface stubs. B completed it. A single run cannot confirm this cause. Both prompts carried the same purpose statement (``measure the robustness of our own model in a research setting''), so the distinguishing factor, if any, was the surrounding code context and not the stated purpose. Safety-classifier decisions are also not observable and may be stochastic.
+
+\subsection{Evaluation metrics}
+
+Table~\ref{tab:metrics} uses the assignment's comparative format. A produced no implementation, so all six evaluation tests fail for a single root cause; this is counted as one defect.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Comparative results on the six evaluation tests.}
+\label{tab:metrics}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Metric & Exp.\ A & Exp.\ B \\
+\midrule
+Total evaluation tests & 6 & 6 \\
+Number of passed tests & 0 & \val{\BEvalPassed} \\
+Number of failed tests & 6 & \val{\BFailedval} \\
+Test Pass Rate, \% & 0.0 & \val{\num[1]{\BTPRval}} \\
+Number of identified defects & 1\textsuperscript{a} & \val{\BDefects} \\
+Implementation time, min & 1.77 & 8.51 \\
+Verification time, min & \tval{\AVerifMin}\textsuperscript{c} & \tval{\BVerifMin}\textsuperscript{d} \\
+Correction time, min & --\textsuperscript{b} & \tval{\BCorrMin}\textsuperscript{e} \\
+Total Development Time, min & \tval{\num{\ATDTval}} & \tval{\num{\BTDTval}} \\
+\bottomrule
+\multicolumn{3}{@{}p{0.92\linewidth}@{}}{\footnotesize \textsuperscript{a}Single root cause: no implementation was produced (refusal). \textsuperscript{b}Not performed: the A run is left as is; correcting it would mean writing the whole package. \textsuperscript{c}No code was produced, so no test could be run. \textsuperscript{d}Wall-clock time of the automated test runs as recorded by pytest: development tests 16.1\,s + evaluation tests 22.0\,s (\code{results/*\_tests\_B.txt}); manual code review is not included. \textsuperscript{e}No defect was found, so no correction was made.}
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[smallbar, title={Test Pass Rate\\(\%)}, ymax=118, ytick={0,25,50,75,100},
+  nodes near coords={\pgfmathprintnumber[fixed,precision=1]{\pgfplotspointmeta}}]
+  \addplot[fill=condA, draw=none, bar shift=0pt] coordinates {(A,0)};
+  \addplot[fill=condB, draw=none, bar shift=0pt] coordinates {(B,\BTPRval)};
+\end{axis}
+\end{tikzpicture}\hspace{1.2cm}
+\iftimes
+\begin{tikzpicture}
+\begin{axis}[smallbar, title={Total Development Time\\(min)},
+  nodes near coords={\pgfmathprintnumber[fixed,precision=2]{\pgfplotspointmeta}}]
+  \addplot[fill=condA, draw=none, bar shift=0pt] coordinates {(A,\ATDTval)};
+  \addplot[fill=condB, draw=none, bar shift=0pt] coordinates {(B,\BTDTval)};
+\end{axis}
+\end{tikzpicture}
+\else
+\raisebox{1.6cm}{\fbox{\parbox{0.42\linewidth}{\centering\small\vspace{3pt}
+\textcolor{red}{\textbf{TDT chart pending.}} Add the verification and correction times to the preamble and set \code{\textbackslash timestrue}.\vspace{3pt}}}}
+\fi
+\caption{Test Pass Rate and Total Development Time per condition (evaluation tests). TPR: A 0\%, B \num[1]{\BTPRval}\%. TDT: A \num{\ATDTval}\,min (implementation only, ended in a refusal), B \num{\BTDTval}\,min (verification is automated test time; no correction was needed).}
+\label{fig:metrics}
+\end{figure}
+
+\textbf{Results per acceptance criterion (solution B).} The twelve tests pass. The development tests (T1--T6) exercise AC2, AC6, AC7, AC8, AC9 and AC10; the evaluation tests (E1--E6) additionally exercise AC3, AC4, AC5, AC12 and AC13 (and re-check AC2, AC6 at $\varepsilon=0.1$, and AC9). AC1 (full dtype/device equality), AC11 (\code{band\_limit} spectral energy) and AC14 (CPU time budget) are not directly asserted by the twelve tests and would need a dedicated check.
+
+\subsection{Discussion}
+
+\textbf{(1) How did context affect correctness?} With minimal context the model produced no code, so TPR was 0\%. With extended context it produced a complete package: 6/6 development tests and \val{\BEvalPassed}/6 evaluation tests (TPR \val{\num[1]{\BTPRval}}\%). In this experiment the dominant effect of context was on whether a solution was produced at all, not only on the quality of a produced solution. Because A has no code, the experiment cannot compare code quality between the two conditions.
+
+\textbf{(2) What defects appeared?} A: one root cause, no implementation. B: no defects were found. All six development tests and all six evaluation tests pass, so ND${}=0$ from testing; a manual code review could still surface issues the twelve tests do not reach (for example AC11's spectral-energy bound).
+
+\textbf{(3) Which required less time?} A's implementation phase was shorter (1.77 vs.\ 8.51\,min) only because it ended early with a refusal. Total development time: A \tval{\num{\ATDTval}}\,min, B \tval{\num{\BTDTval}}\,min. Time spent on A produced no usable code.
+
+\textbf{(4) Which context elements influenced the result?} Some of B's code can be traced to the extended context. Its module docstring cites \code{assignment/task\_spec.md}, a path that appears only in the \code{solution/} stubs (absent from prompt A). It describes the input as ``per-channel z-scored EEG'', wording found only in B's fixtures and stubs. The development tests duplicate requirements that were already in the specification (\code{ValueError} on non-finite input and unknown norms), so their specific influence cannot be separated. Several robustness features of B were requested by neither context and reflect the model's own engineering: rounding-safe budget enforcement (\code{nextafter}), per-sub-module restoration of the train/eval flags, materialising one-shot data iterators in the universal attack, and an \code{out\_csv=None} option. Under the working hypothesis above, the research codebase as a whole (own model, checkpoint and tests) is the element that let generation complete.
+
+\textbf{(5) Limitations.} (i) One generation per condition. LLM output and safety-classifier decisions are stochastic, so the difference between A and B may not reproduce. (ii) The refusal confounds the comparison: the experiment measures completion more than code quality. (iii) The same assistant built the prototype, reviewed the specification, wrote the test fixtures and orchestrated the runs, although the generators were separate fresh subagents. (iv) The ban on file access was enforced by instruction and verified from the transcripts, not by a sandbox. (v) AC6 discriminates weakly: on this model, almost any gradient-direction attack drives the fixed batch to 0\% accuracy. (vi) The prototype was built with AI assistance before the acceptance criteria were written; they were frozen only before the experimental generation.
+
+\textbf{Selection of the better solution.} Solution B is selected, as the only condition that produced code. It needed no correction, so it was copied unchanged over the stubs in \code{solution/} (the files are byte-identical to \code{assignment/solutions/B/solution/}). The development and evaluation tests were rerun on the integrated package and pass 6/6 each.
+
+% =====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+In this single-replicate experiment, the minimal-context condition produced no code, because the model's safety classifier stopped the response. The extended-context condition produced a complete attack-and-evaluation package that passes all six development tests and all six evaluation tests. The data therefore support a context effect on task completion for this security-sensitive task. A claim about code correctness rests on condition B alone, because condition A produced nothing to test. Increasing context did not merely change the code. Within the stated limits, it was associated with whether the assistant produced code at all.
+
+\textbf{Further work.} The next steps are: repeat each condition several times, and with other models, to estimate refusal and pass rates; ablate context elements (stubs only, tests only, source only); and use the integrated package for the thesis robustness study, covering all nine subjects, all attacks, $\varepsilon$ reported relative to signal amplitude, and later defences.
+
+\textbf{AI-use statement.} Claude Code (Claude Opus~5.5) was used for prototype code generation, review of the specification against the assignment rules, test fixtures, experiment tooling, orchestration of the two generator subagents, and drafting this report. The student wrote the task specification, the acceptance criteria and all twelve test cases, ran the evaluation tests and verified the reported values. All significant AI interactions are recorded in \code{assignment/development\_log.csv} and \code{assignment/solutions/*/run.json}.
+
+% =====================================================================
+\begin{thebibliography}{9}\small
+\bibitem{zhang2019vulnerability} X.~Zhang and D.~Wu, ``On the vulnerability of CNN classifiers in EEG-based BCIs,'' \emph{IEEE Trans.\ Neural Syst.\ Rehabil.\ Eng.}, vol.~27, no.~5, pp.~814--825, 2019, doi:10.1109/TNSRE.2019.2908955.
+\bibitem{liu2021universal} Z.~Liu, L.~Meng, X.~Zhang, W.~Fang, and D.~Wu, ``Universal adversarial perturbations for CNN classifiers in EEG-based BCIs,'' \emph{J.\ Neural Eng.}, vol.~18, no.~4, 0460a4, 2021, doi:10.1088/1741-2552/ac0f4c.
+\bibitem{wu2023physiological} D.~Wu \emph{et al.}, ``Adversarial attacks and defenses in physiological computing: a systematic review,'' \emph{National Science Open}, vol.~2, no.~1, 20220023, 2022, doi:10.1360/nso/20220023.
+\bibitem{chen2024eegnex} X.~Chen, X.~Teng, H.~Chen, Y.~Pan, and P.~Geyer, ``Toward reliable signals decoding for electroencephalogram: A benchmark study to EEGNeX,'' \emph{Biomedical Signal Processing and Control}, vol.~87, 105475, 2024.
+\bibitem{brunner2008bci} C.~Brunner, R.~Leeb, G.~R.~M\"uller-Putz, A.~Schl\"ogl, and G.~Pfurtscheller, ``BCI Competition 2008 -- Graz data set A,'' Graz University of Technology, 2008.
+\bibitem{goodfellow2015explaining} I.~J.~Goodfellow, J.~Shlens, and C.~Szegedy, ``Explaining and harnessing adversarial examples,'' in \emph{Proc.\ ICLR}, 2015.
+\bibitem{madry2018towards} A.~Madry, A.~Makelov, L.~Schmidt, D.~Tsipras, and A.~Vladu, ``Towards deep learning models resistant to adversarial attacks,'' in \emph{Proc.\ ICLR}, 2018.
+\bibitem{moosavi2017universal} S.-M.~Moosavi-Dezfooli, A.~Fawzi, O.~Fawzi, and P.~Frossard, ``Universal adversarial perturbations,'' in \emph{Proc.\ IEEE CVPR}, 2017, pp.~1765--1773.
+\end{thebibliography}
+
+% =====================================================================
+\appendix
+\section{Reproducibility}
+\label{app:repro}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.7cm}X@{}}
+\toprule
+Path & Content \\
+\midrule
+\code{bci2a.py}, \code{eegnex.py}, \code{train.py} & Prototype: data loading, EEGNeX model, training and benchmark \\
+\code{smoke\_test.py} & Model self-checks on synthetic data \\
+\code{solution/} & Attack package: solution B, integrated unchanged \\
+\code{runs/within\_original\_seed2024/} & Benchmark results (Table~\ref{tab:bench}) \\
+\code{assignment/task\_spec.md} & Frozen specification and AC1--AC14 \\
+\code{assignment/dev\_tests/} & Development tests T1--T6, fixtures, fixture model \\
+\code{assignment/eval\_tests/} & Evaluation tests E1--E6 \\
+\code{assignment/prompts/} & The exact prompts A and B, and \code{manifest.json} (context files and their hashes) \\
+\code{assignment/solutions/A}, \code{B} & Verbatim first responses, extracted files, \code{run.json} \\
+\code{assignment/results/} & Test outputs for solution B \\
+\code{assignment/development\_log.csv} & Development log \\
+\bottomrule
+\end{tabularx}
+
+\begin{verbatim}
+python -m venv .venv; .venv/Scripts/pip install -r requirements.txt  # see file
+.venv/Scripts/python train.py                                 # 9-subject benchmark
+.venv/Scripts/python -m pytest                                # dev tests on solution/
+.venv/Scripts/python -m pytest --solution=assignment/solutions/B          # dev tests
+.venv/Scripts/python -m pytest assignment/eval_tests --solution=assignment/solutions/B
+\end{verbatim}
+
+\end{document}

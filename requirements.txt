@@ -1,0 +1,9 @@
+# Tested in .venv (Python 3.13, Windows, RTX 4070, driver 621.14) on 2026-12-19.
+# Install the CUDA build of torch first:
+#   pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.10.0
+matplotlib==3.11.2
+pytest==9.2.0

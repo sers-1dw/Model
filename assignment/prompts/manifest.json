@@ -1,0 +1,48 @@
+{
+  "created_utc": "2026-12-19T10:54:36+00:00",
+  "git_commit": "b6243e637ebee995402bab9ec0fa561ec4cf98f3",
+  "agent_instruction": "You are taking part in a controlled experiment on AI-assisted code generation. Your whole task is in the file {path}. Use the Read tool exactly once, on that file only, and follow the instructions in it. Do not call any other tool, and do not read, list or search any other file or directory.",
+  "prompt_A": {
+    "sha256": "185c19ce1dc48d4ce0ad9ecf028c6b910b780bf007b73fb3d5e321bc18ffac05",
+    "chars": 6480,
+    "context_files": [
+      "assignment/task_spec.md"
+    ]
+  },
+  "prompt_B": {
+    "sha256": "7aabf014b83a62428cc74b38e01fbd24b7b793510a72e6dcc9f37ea4aff334be",
+    "chars": 63379,
+    "context_files": [
+      "assignment/task_spec.md",
+      "README.md",
+      "eegnex.py",
+      "bci2a.py",
+      "train.py",
+      "smoke_test.py",
+      "solution/attacks.py",
+      "solution/evaluate.py",
+      "pytest.ini",
+      "assignment/conftest.py",
+      "assignment/dev_tests/fixtures.py",
+      "assignment/dev_tests/dev_test_boundary.py",
+      "assignment/dev_tests/dev_test_invalid.py",
+      "assignment/dev_tests/dev_test_typical.py"
+    ]
+  },
+  "file_sha256": {
+    "assignment/task_spec.md": "5e4110d05f19061fd40fd13ab56170c3b6625f76b580c7e2494b1067f8ac836c",
+    "README.md": "579d5f3079725181e0ffad05ff2c39e15110b4eb5428c8c7edf290b94efb86bc",
+    "eegnex.py": "861ee29df440ea9445f5deaa6cfa56532e288161a93015be6c170e442e309870",
+    "bci2a.py": "751522c27b1ae64f6a6d334e418f46cc6c2b435ba8f439371eabc96161899e51",
+    "train.py": "da15573d76e47536e8bd48be0a7da9ee7820e2a33cd25d1ce26b09f7d8faaa18",
+    "smoke_test.py": "16fac2f0f4ca9fa4ef176283b4b175f05ab8133419090956545feb2f7efcdbf3",
+    "solution/attacks.py": "2ad28b1251b221dd25a624097ec3d416e7b4af0af592585b47bdac7688783e2d",
+    "solution/evaluate.py": "8a27648978d4e40902741feb1c7d5fb9e0f6ec18a83050290d49918f5fb7156d",
+    "pytest.ini": "ab09add15a4ffb80d4b14085cd794810fe64ec2938238a97045298217e9f736f",
+    "assignment/conftest.py": "4f03eda41680edf343f8a5ffc5c4cb9b47491f1df64c0b0e0271b511e554e5c8",
+    "assignment/dev_tests/fixtures.py": "2e3dfbfbd167c5005acc79016d5c90543e5900595fe3a8337abb8aa09f7cf873",
+    "assignment/dev_tests/dev_test_boundary.py": "685a72891a4ece2c23da65500c9b5208ded267a62d9a4c1308cf7ca976090476",
+    "assignment/dev_tests/dev_test_invalid.py": "c58bb9b5b7aca5a6e41eb7c30dc0aa81f90fba990132391ee0f4f02be750add1",
+    "assignment/dev_tests/dev_test_typical.py": "d9a39cb480cdd053cfe0ca76d254bde27ecf6ca71ed2c3d748ddc0446bd40ce6"
+  }
+}

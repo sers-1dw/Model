@@ -1,0 +1,46 @@
+{
+  "args": {
+    "protocol": "within",
+    "subjects": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "variant": "original",
+    "l_freq": 4.0,
+    "h_freq": 40.0,
+    "resample": null,
+    "tmin": 0.0,
+    "tmax": 4.0,
+    "drop_artifacts": false,
+    "epochs": 300,
+    "batch_size": 32,
+    "lr": 0.001,
+    "weight_decay": 0.0,
+    "cosine": false,
+    "val_fraction": 0.2,
+    "patience": 0,
+    "seed": 2024,
+    "device": "auto",
+    "data_dir": "data/bci_iv_2a",
+    "out_dir": "runs",
+    "run_name": null,
+    "log_every": 100
+  },
+  "preprocess": {
+    "l_freq": 4.0,
+    "h_freq": 40.0,
+    "filter_order": 4,
+    "resample": null,
+    "tmin": 0.0,
+    "tmax": 4.0
+  },
+  "torch": "2.11.0+cu128",
+  "device": "cuda"
+}

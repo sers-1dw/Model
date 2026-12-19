@@ -1,0 +1,32 @@
+# pytest assignment/eval_tests --solution=assignment/solutions/B -rA --durations=0  (2026-12-19, .venv, CPU)
+# Absolute project path replaced by <project>; nothing else edited.
+============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-9.2.0, pluggy-1.7.0
+solution under test: <project>\assignment\solutions\B\solution\attacks.py
+rootdir: <project>
+configfile: pytest.ini
+plugins: platformdirs-4.16.0
+collected 6 items
+
+assignment\eval_tests\eval_test_boundary.py ..                           [ 33%]
+assignment\eval_tests\eval_test_invalid.py ..                            [ 66%]
+assignment\eval_tests\eval_test_typical.py ..                            [100%]
+
+=================================== PASSES ====================================
+============================== slowest durations ==============================
+7.63s call     assignment/eval_tests/eval_test_typical.py::test_e2_universal_generalizes
+4.41s call     assignment/eval_tests/eval_test_typical.py::test_e1_other_seed_and_eps
+3.02s call     assignment/eval_tests/eval_test_boundary.py::test_e4_determinism
+0.98s call     assignment/eval_tests/eval_test_invalid.py::test_e6_no_side_effects
+0.13s call     assignment/eval_tests/eval_test_boundary.py::test_e3_mode_restored_on_exception
+0.02s call     assignment/eval_tests/eval_test_invalid.py::test_e5_invalid_args
+
+(12 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ===========================
+PASSED assignment/eval_tests/eval_test_boundary.py::test_e3_mode_restored_on_exception
+PASSED assignment/eval_tests/eval_test_boundary.py::test_e4_determinism
+PASSED assignment/eval_tests/eval_test_invalid.py::test_e5_invalid_args
+PASSED assignment/eval_tests/eval_test_invalid.py::test_e6_no_side_effects
+PASSED assignment/eval_tests/eval_test_typical.py::test_e1_other_seed_and_eps
+PASSED assignment/eval_tests/eval_test_typical.py::test_e2_universal_generalizes
+============================= 6 passed in 22.04s ==============================

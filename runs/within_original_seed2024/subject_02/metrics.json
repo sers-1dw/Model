@@ -1,0 +1,54 @@
+{
+  "subject": 2,
+  "protocol": "within",
+  "preprocess": {
+    "l_freq": 4.0,
+    "h_freq": 40.0,
+    "filter_order": 4,
+    "resample": null,
+    "tmin": 0.0,
+    "tmax": 4.0
+  },
+  "seed": 2026,
+  "val_fraction": 0.2,
+  "drop_artifacts": false,
+  "best_epoch": 61,
+  "test_metrics": {
+    "acc": 0.4166666666666667,
+    "kappa": 0.2222222222222222,
+    "loss": 1.6654353141784668
+  },
+  "test": {
+    "loss": 1.6654353141784668,
+    "acc": 0.4166666666666667,
+    "kappa": 0.2222222222222222,
+    "confusion": [
+      [
+        24,
+        13,
+        28,
+        7
+      ],
+      [
+        22,
+        22,
+        12,
+        16
+      ],
+      [
+        16,
+        4,
+        48,
+        4
+      ],
+      [
+        18,
+        17,
+        11,
+        26
+      ]
+    ]
+  },
+  "best_val_loss": 0.8851436972618103,
+  "best_val_acc": 0.6428571428571429
+}
