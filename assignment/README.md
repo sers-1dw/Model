@@ -23,7 +23,7 @@ The full write-up is [`report/report.pdf`](report/report.pdf) (source
 | | A (minimal context) | B (extended context) |
 |---|---|---|
 | Outcome | No code: the response was stopped by the safety classifier (`refusal`) | Complete package, 560 lines |
-| Development tests | – | 6 / 6 |
+| Development tests | - | 6 / 6 |
 | Evaluation tests (TPR) | 0 / 6 (0 %) | 6 / 6 (100 %) |
 | Defects | 1 (no implementation) | 0 |
 | TDT, min | 1.77 | 9.15 (8.51 generation + 0.64 testing + 0 correction) |
@@ -35,7 +35,7 @@ Solution B was selected. It needed no correction and was copied unchanged into
 
 | Path | What |
 |---|---|
-| `task_spec.md` | Frozen specification and acceptance criteria AC1–AC14. The author notes at the top (how the student's draft was revised) were stripped from both prompts. |
+| `task_spec.md` | Frozen specification and acceptance criteria AC1-AC14. The author notes at the top (how the student's draft was revised) were stripped from both prompts. |
 | `dev_tests/dev_test_*.py` | 6 development tests (2 typical, 2 boundary, 2 invalid), written by the student; shared with the generator in Experiment B only |
 | `dev_tests/fixtures.py` | `make_model`, `fixed_batch`, `acc`: the project's EEGNeX with subject-1 weights, z-scored session-E trials |
 | `dev_tests/fixture_model.pt` | Subject-1 EEGNeX checkpoint used by the fixtures |
@@ -100,7 +100,7 @@ found.
 
 - One generation per condition. LLM output and safety-classifier decisions are
   stochastic, so the difference between A and B may not reproduce; repeating
-  each condition 3–5 times would make the comparison stronger.
+  each condition 3-5 times would make the comparison stronger.
 - The refusal confounds the comparison: the experiment measures task completion
   more than code quality.
 - AC6 discriminates weakly: on the fixture model PGD at ε = 0.05 drives

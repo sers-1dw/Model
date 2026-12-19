@@ -72,9 +72,9 @@ hand.
 Default preprocessing, applied per continuous run before epoching:
 
 - the 22 EEG channels (EOG dropped), in µV;
-- 4–40 Hz zero-phase Butterworth band-pass (order 4, `sosfiltfilt`);
+- 4-40 Hz zero-phase Butterworth band-pass (order 4, `sosfiltfilt`);
 - no resampling (250 Hz); `--resample 128 --h-freq 38` gives EEGNet-style input;
-- window 0-4 s after the cue (2–6 s after trial onset), so the input is 22 × 1000;
+- window 0-4 s after the cue (2-6 s after trial onset), so the input is 22 × 1000;
 - all 288 trials per session kept; `--drop-artifacts` drops expert-marked
   artifact trials from the *training* data only.
 
